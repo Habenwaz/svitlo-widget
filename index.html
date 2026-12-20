@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Світло — Черга 1.1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0a0a0a;
+    color: #f4f4f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sb-wrap {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 8px 10px;
+    gap: 7px;
+    background: #0a0a0a;
+  }
+
+  /* HERO CARD (Світло Бот style) */
+  .sb-hero {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex; flex-direction: column; justify-content: space-between;
+    border-radius: 14px;
+    padding: 9px 13px;
+    background: #343538;
+    border: 1px solid #404145;
+  }
+  .sb-hero.on {
+    background: #23200f;
+    border-color: #5c4f13;
+  }
+  .sb-hero-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .sb-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #e4e4e7;
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .sb-hero.on .sb-pill {
+    background: rgba(250, 204, 21, 0.16);
+    color: #facc15;
+  }
+  .sb-pill svg {
+    width: 10px; height: 10px;
+    fill: none; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .sb-q-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 600;
+    color: #d4d4d8;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+  .sb-q-upd {
+    color: #71717a; font-weight: 500;
+  }
+
+  .sb-now {
+    font-size: clamp(20px, 16vh, 36px);
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    line-height: 1.05;
+    color: #ffffff;
+    margin: 2px 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sb-hero.on .sb-now {
+    color: #facc15;
+  }
+
+  .sb-metrics {
+    display: flex; align-items: flex-end; gap: clamp(12px, 5vw, 28px);
+  }
+  .sb-m-label {
+    font-size: 9.5px;
+    color: #a1a1aa;
+    margin-bottom: 1px;
+    white-space: nowrap;
+  }
+  .sb-m-val {
+    font-size: clamp(13px, 9.5vh, 21px);
+    font-weight: 700;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .sb-m-val.thin {
+    font-weight: 300;
+    color: #f4f4f5;
+  }
+  .sb-m-unit {
+    font-size: 0.65em;
+    font-weight: 400;
+    color: #d4d4d8;
+  }
+
+  /* TIMELINE BARS (Сьогодні + Завтра) */
+  .sb-bars {
+    display: flex; flex-direction: column; gap: 4px;
+    flex-shrink: 0;
+  }
+  .sb-bar-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sb-day-col {
+    width: 68px; flex-shrink: 0;
+  }
+  .sb-day-title {
+    font-size: 10.5px; font-weight: 700;
+    color: #f4f4f5; line-height: 1.1;
+  }
+  .sb-day-stats {
+    font-size: 8.5px; color: #71717a;
+    margin-top: 1px; white-space: nowrap;
+  }
+  .sb-bar-col {
+    flex: 1; min-width: 0;
+    position: relative;
+  }
+  .sb-bar {
+    display: flex;
+    width: 100%;
+    height: clamp(12px, 7.5vh, 18px);
+    gap: 0;
+  }
+  .sb-seg {
+    height: 100%;
+    background: #facc15;
+    border-radius: 3px;
+    margin-right: 2px;
+  }
+  .sb-seg:last-child { margin-right: 0; }
+  .sb-seg.off { background: #323338; }
+  .sb-seg.empty { background: #1e1f22; }
+  .sb-now-line {
+    position: absolute;
+    top: -3px; bottom: -3px;
+    width: 2px;
+    background: #ffffff;
+    border-radius: 1px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .sb-now-dot {
+    position: absolute;
+    top: -3px; left: -2.5px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+  .sb-ticks {
+    display: flex; justify-content: space-between;
+    font-size: 8px; color: #52525b;
+    padding-left: 76px;
+    margin-top: -1px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* COMPACT BOTTOM INTERVALS STRIP */
+  .sb-lists {
+    display: flex; gap: 6px;
+    flex-shrink: 0;
+  }
+  .sb-list-box {
+    flex: 1; min-width: 0;
+    background: #141416;
+    border: 1px solid #232327;
+    border-radius: 9px;
+    padding: 4px 8px;
+    display: flex; align-items: center; gap: 8px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .sb-list-tag {
+    font-size: 8.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    color: #71717a;
+    flex-shrink: 0;
+  }
+  .sb-iv {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; color: #71717a;
+    font-variant-numeric: tabular-nums;
+  }
+  .sb-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: #52525b; flex-shrink: 0;
+  }
+  .sb-iv.active { color: #ffffff; font-weight: 700; }
+  .sb-iv.active .sb-dot { background: #ffffff; }
+  .sb-iv.next { color: #d4d4d8; }
+  .sb-iv.next .sb-dot { background: #a1a1aa; }
+  .sb-iv-empty { font-size: 9.5px; color: #52525b; }
+</style>
+</head>
+<body>
+<div class="sb-wrap">
+  <div class="sb-hero" id="sb-hero">
+    <div class="sb-hero-top">
+      <div class="sb-pill" id="sb-pill">
+        <svg viewBox="0 0 24 24" id="sb-pill-ico"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span id="sb-pill-txt">ЗАРАЗ</span>
+      </div>
+      <div class="sb-q-pill">
+        <span>Черга 1.1</span>
+        <span class="sb-q-upd" id="sb-upd">--:--</span>
+      </div>
+    </div>
+
+    <div class="sb-now" id="sb-now">Завантаження...</div>
+
+    <div class="sb-metrics">
+      <div>
+        <div class="sb-m-label" id="sb-at-label">Зміна о</div>
+        <div class="sb-m-val" id="sb-at-val">--:--</div>
+      </div>
+      <div>
+        <div class="sb-m-label">через</div>
+        <div class="sb-m-val thin" id="sb-cd">--:--:--</div>
+      </div>
+      <div>
+        <div class="sb-m-label" id="sb-next-label">потім</div>
+        <div class="sb-m-val thin" id="sb-next-val">--</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sb-bars">
+    <div class="sb-bar-row">
+      <div class="sb-day-col">
+        <div class="sb-day-title">Сьогодні</div>
+        <div class="sb-day-stats" id="sb-stats-today">--</div>
+      </div>
+      <div class="sb-bar-col">
+        <div class="sb-bar" id="sb-bar-today"></div>
+        <div class="sb-now-line" id="sb-now-line" style="left:0%"><div class="sb-now-dot"></div></div>
+      </div>
+    </div>
+    <div class="sb-bar-row">
+      <div class="sb-day-col">
+        <div class="sb-day-title">Завтра</div>
+        <div class="sb-day-stats" id="sb-stats-tom">очікуємо</div>
+      </div>
+      <div class="sb-bar-col">
+        <div class="sb-bar" id="sb-bar-tom"></div>
+      </div>
+    </div>
+    <div class="sb-ticks">
+      <span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span><span>24</span>
+    </div>
+  </div>
+
+  <div class="sb-lists">
+    <div class="sb-list-box" id="sb-list-today">
+      <span class="sb-list-tag">Сьогодні</span>
+      <span class="sb-iv-empty">--</span>
+    </div>
+    <div class="sb-list-box" id="sb-list-tom">
+      <span class="sb-list-tag">Завтра</span>
+      <span class="sb-iv-empty">очікуємо</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var SUPABASE_URL = 'https://pbcjjcgupdwzytxexuaw.supabase.co';
+  var ANON_KEY = 'sb_publishable_bPYuUxETD5fdmIeTqUR2Ug_QhnE-EGW';
+  var REGION = 'dnipropetrovsk';
+  var QUEUE = '1.1';
+
+  var ICO_ON = '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>';
+  var ICO_OFF = '<path d="M12.41 6.75L13 2l-2.43 2.92"/><path d="M18.57 12.91L21 10h-5.34"/><path d="M8 8l-5 6h9l-1 8 5-6"/><line x1="2" y1="2" x2="22" y2="22"/>';
+
+  var intervals = [];
+  var nextChangeMs = null;
+  var loaded = false;
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function fmtDurRich(totalMins) {
+    if (totalMins < 0) totalMins = 0;
+    var hh = Math.floor(totalMins / 60);
+    var mm = Math.round(totalMins % 60);
+    if (hh === 0) return mm + ' <span class="sb-m-unit">хв</span>';
+    if (mm === 0) return hh + ' <span class="sb-m-unit">год</span>';
+    return hh + ' <span class="sb-m-unit">год</span> ' + mm + ' <span class="sb-m-unit">хв</span>';
+  }
+
+  function getDayIntervals(dayDate) {
+    var ds = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0);
+    var de = new Date(ds.getTime() + 86400000);
+    var out = [];
+    for (var i = 0; i < intervals.length; i++) {
+      var f = new Date(intervals[i][0]);
+      var t = new Date(intervals[i][1]);
+      if (t <= ds || f >= de) continue;
+      var cf = f < ds ? ds : f;
+      var ct = t > de ? de : t;
+      out.push({
+        startMs: cf.getTime(),
+        endMs: ct.getTime(),
+        label: pad(cf.getHours()) + ':' + pad(cf.getMinutes()) + '–' +
+               (ct.getTime() === de.getTime() ? '00:00' : (pad(ct.getHours()) + ':' + pad(ct.getMinutes())))
+      });
+    }
+    out.sort(function(a, b) { return a.startMs - b.startMs; });
+    return out;
+  }
+
+  function buildBlocks(elId, dayDate, dayIntervals, isEmptyTomorrow) {
+    var bar = document.getElementById(elId);
+    bar.innerHTML = '';
+    if (isEmptyTomorrow) {
+      var emp = document.createElement('div');
+      emp.className = 'sb-seg empty';
+      emp.style.width = '100%';
+      bar.appendChild(emp);
+      return;
+    }
+    var ds = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0).getTime();
+    var de = ds + 86400000;
+    var cur = ds;
+    for (var i = 0; i < dayIntervals.length; i++) {
+      var iv = dayIntervals[i];
+      if (iv.startMs > cur) {
+        var onSeg = document.createElement('div');
+        onSeg.className = 'sb-seg';
+        onSeg.style.flexGrow = String((iv.startMs - cur) / 60000);
+        bar.appendChild(onSeg);
+      }
+      var offSeg = document.createElement('div');
+      offSeg.className = 'sb-seg off';
+      offSeg.style.flexGrow = String((iv.endMs - iv.startMs) / 60000);
+      bar.appendChild(offSeg);
+      cur = iv.endMs;
+    }
+    if (cur < de) {
+      var tailSeg = document.createElement('div');
+      tailSeg.className = 'sb-seg';
+      tailSeg.style.flexGrow = String((de - cur) / 60000);
+      bar.appendChild(tailSeg);
+    }
+  }
+
+  function calcOffMins(list) {
+    var m = 0;
+    for (var i = 0; i < list.length; i++) m += Math.round((list[i].endMs - list[i].startMs) / 60000);
+    return m;
+  }
+
+  function updateCountdown() {
+    var el = document.getElementById('sb-cd');
+    if (!loaded || nextChangeMs === null) { el.textContent = '--:--:--'; return; }
+    var sec = Math.max(0, Math.floor((nextChangeMs - Date.now()) / 1000));
+    el.textContent = Math.floor(sec / 3600) + ':' + pad(Math.floor((sec % 3600) / 60)) + ':' + pad(sec % 60);
+  }
+
+  function renderList(elId, tag, list, nowMs, isToday) {
+    var box = document.getElementById(elId);
+    if (!list.length) {
+      box.innerHTML = '<span class="sb-list-tag">' + tag + '</span>' +
+        '<span class="sb-iv-empty">' + (isToday ? 'без відключень' : 'очікуємо') + '</span>';
+      return;
+    }
+    var html = '<span class="sb-list-tag">' + tag + '</span>';
+    for (var i = 0; i < list.length; i++) {
+      var iv = list[i];
+      var isAct = isToday && nowMs >= iv.startMs && nowMs < iv.endMs;
+      var isNext = isToday ? (iv.startMs > nowMs) : true;
+      var cls = 'sb-iv' + (isAct ? ' active' : (isNext ? ' next' : ''));
+      html += '<span class="' + cls + '"><span class="sb-dot"></span>' + iv.label + '</span>';
+    }
+    box.innerHTML = html;
+  }
+
+  function render() {
+    var now = new Date();
+    var nowMs = now.getTime();
+    var tomorrow = new Date(nowMs + 86400000);
+    var today = getDayIntervals(now);
+    var tom = getDayIntervals(tomorrow);
+
+    buildBlocks('sb-bar-today', now, today, false);
+    buildBlocks('sb-bar-tom', tomorrow, tom, tom.length === 0);
+
+    var nowLine = document.getElementById('sb-now-line');
+    if (nowLine) nowLine.style.left = (((now.getHours() * 60 + now.getMinutes()) / 1440) * 100) + '%';
+
+    var offToday = calcOffMins(today);
+    document.getElementById('sb-stats-today').textContent =
+      '-' + (Math.round((offToday / 60) * 10) / 10) + ' / +' + (Math.round(((1440 - offToday) / 60) * 10) / 10) + ' год';
+
+    if (tom.length) {
+      var offTom = calcOffMins(tom);
+      document.getElementById('sb-stats-tom').textContent =
+        '-' + (Math.round((offTom / 60) * 10) / 10) + ' / +' + (Math.round(((1440 - offTom) / 60) * 10) / 10) + ' год';
+    } else {
+      document.getElementById('sb-stats-tom').textContent = 'очікуємо';
+    }
+
+    var active = null;
+    for (var k = 0; k < today.length; k++) {
+      if (nowMs >= today[k].startMs && nowMs < today[k].endMs) { active = today[k]; break; }
+    }
+    var upcoming = today.concat(tom);
+    var hero = document.getElementById('sb-hero');
+    var nowEl = document.getElementById('sb-now');
+    var ico = document.getElementById('sb-pill-ico');
+    var atLabel = document.getElementById('sb-at-label');
+    var atVal = document.getElementById('sb-at-val');
+    var nextLabel = document.getElementById('sb-next-label');
+    var nextVal = document.getElementById('sb-next-val');
+
+    if (active) {
+      var ed = new Date(active.endMs);
+      var isTom = ed.getDate() !== now.getDate();
+      hero.className = 'sb-hero';
+      nowEl.textContent = 'Немає світла';
+      ico.innerHTML = ICO_OFF;
+      atLabel.textContent = isTom ? 'Увімкнуть завтра о' : 'Увімкнуть о';
+      atVal.textContent = pad(ed.getHours()) + ':' + pad(ed.getMinutes());
+      nextChangeMs = active.endMs;
+      nextLabel.textContent = 'потім світло буде';
+      var nextIv = null;
+      for (var m = 0; m < upcoming.length; m++) {
+        if (upcoming[m].startMs >= active.endMs) { nextIv = upcoming[m]; break; }
+      }
+      nextVal.innerHTML = nextIv ? fmtDurRich(Math.round((nextIv.startMs - active.endMs) / 60000)) : 'до кінця дня';
+    } else {
+      hero.className = 'sb-hero on';
+      nowEl.textContent = 'Світло є';
+      ico.innerHTML = ICO_ON;
+      var nextOff = null;
+      for (var n = 0; n < upcoming.length; n++) {
+        if (upcoming[n].startMs > nowMs) { nextOff = upcoming[n]; break; }
+      }
+      if (nextOff) {
+        var sd = new Date(nextOff.startMs);
+        var isTomOff = sd.getDate() !== now.getDate();
+        atLabel.textContent = isTomOff ? 'Вимкнуть завтра о' : 'Вимкнуть о';
+        atVal.textContent = pad(sd.getHours()) + ':' + pad(sd.getMinutes());
+        nextChangeMs = nextOff.startMs;
+        nextLabel.textContent = 'потім без світла';
+        nextVal.innerHTML = fmtDurRich(Math.round((nextOff.endMs - nextOff.startMs) / 60000));
+      } else {
+        atLabel.textContent = 'Зміна о';
+        atVal.textContent = '--:--';
+        nextChangeMs = null;
+        nextLabel.textContent = 'прогноз';
+        nextVal.textContent = 'без відключень';
+      }
+    }
+
+    renderList('sb-list-today', 'Сьогодні', today, nowMs, true);
+    renderList('sb-list-tom', 'Завтра', tom, nowMs, false);
+    updateCountdown();
+  }
+
+  function applyData(data) {
+    if (data && data.length && data[0].intervals) {
+      intervals = data[0].intervals;
+      loaded = true;
+      var now = new Date();
+      document.getElementById('sb-upd').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  function loadSchedule() {
+    var directUrl = SUPABASE_URL + '/rest/v1/schedules_v2?select=intervals,updated_at&region=eq.' +
+                    encodeURIComponent(REGION) + '&queue_ref=eq.' + encodeURIComponent(QUEUE);
+    var localFirst = (location.protocol === 'http:' && location.hostname === '127.0.0.1');
+    var p = localFirst
+      ? fetch('/api/outage').then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      : fetch(directUrl, { headers: { 'apikey': ANON_KEY, 'authorization': 'Bearer ' + ANON_KEY } })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+
+    p.then(function(data) {
+      if (!applyData(data)) throw new Error('Немає даних');
+    })
+    .catch(function(err) {
+      document.getElementById('sb-hero').className = 'sb-hero';
+      document.getElementById('sb-now').textContent = 'Помилка мережі';
+      document.getElementById('sb-upd').textContent = (err && err.message) ? err.message : 'err';
+    });
+  }
+
+  loadSchedule();
+  setInterval(loadSchedule, 5 * 60 * 1000);
+  setInterval(function() { if (loaded) render(); }, 60 * 1000);
+  setInterval(updateCountdown, 1000);
+})();
+</script>
+</body>
+</html>
