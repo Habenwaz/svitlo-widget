@@ -63,6 +63,37 @@
     padding: 2px 8px;
     white-space: nowrap;
   }
+  .ua-right {
+    display: flex; align-items: center; gap: 6px;
+    flex-shrink: 0;
+  }
+  .ua-refresh {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px;
+    color: #d4d4d8;
+    cursor: pointer;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .ua-refresh:active {
+    background: rgba(255,255,255,0.16);
+    border-color: rgba(255,255,255,0.28);
+  }
+  .ua-refresh svg {
+    width: 13px; height: 13px;
+    display: block;
+  }
+  .ua-refresh.spin svg {
+    animation: ua-spin 0.8s linear infinite;
+  }
+  @keyframes ua-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
   .ua-map {
     position: relative;
     flex: 1 1 auto;
@@ -130,7 +161,15 @@
       <div class="ua-main" id="ua-main">Кам’янський р-н: завантаження...</div>
       <div class="ua-sub" id="ua-sub">Вся Україна • 136 районів • тапни на район для деталей</div>
     </div>
-    <div class="ua-badge" id="ua-badge">Запит...</div>
+    <div class="ua-right">
+      <div class="ua-badge" id="ua-badge">Запит...</div>
+      <button type="button" class="ua-refresh" id="ua-refresh" title="Оновити зараз" aria-label="Оновити">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+      </button>
+    </div>
   </div>
   <div class="ua-map" id="ua-map">
     <svg id="ua-svg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
@@ -590,15 +629,23 @@
     next();
   }
 
+  var isRefreshing = false;
+  var refreshBtn = document.getElementById('ua-refresh');
+
   window.refreshAll = function() {
+    if (isRefreshing) return;
+    isRefreshing = true;
     var badge = document.getElementById('ua-badge');
     badge.textContent = 'Оновлення...';
+    if (refreshBtn) refreshBtn.classList.add('spin');
     var aiu = 'https://ubilling.net.ua/aerialalerts/?source=aiu&raw';
     fetchChain([
       { label: 'alerts.in.ua',  url: aiu },
       { label: 'alerts.in.ua*', url: 'https://proxy.cors.dev/' + aiu },
       { label: 'alerts.in.ua~', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(aiu) }
     ], function(err, res, lbl) {
+      isRefreshing = false;
+      if (refreshBtn) refreshBtn.classList.remove('spin');
       if (!err && res) {
         var cnt = applyMap(res);
         badge.textContent = lbl + ' • ' + cnt + '/' + RAIONS.length;
@@ -607,6 +654,13 @@
       }
     });
   };
+
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      window.refreshAll();
+    });
+  }
 
   loadHist();
   window.refreshAll();
